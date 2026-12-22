@@ -127,3 +127,4 @@ header{background:rgba(255,247,229,.72);backdrop-filter:saturate(155%) blur(22px
 #empresas{background:#9de5e3}
 #final .faq summary:after{background:#ffd4b1;border-radius:50%;flex:0 0 26px;height:26px;text-align:center;line-height:26px}
 #back:not([hidden]){background:var(--manga);color:var(--ink)}
+#quote-form .customer{margin-bottom:16px}#preview #message{min-height:260px}

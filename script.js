@@ -31,12 +31,13 @@ ${rows}
 <textarea name="detalhes" maxlength="400" placeholder="Ex. bolo de chocolate, tema jardim, docinhos em caixas individuais"></textarea></label>
 <label class="wide check"><input type="checkbox" name="lembrete">Quero pedir à equipe um lembrete anual pelo WhatsApp. Posso cancelar pelo mesmo canal.</label></div></details></div><div class="order"><h3>Seu pedido</h3><p id="occasion"></p><div id="summary" role="status"></div>
 <p>A equipe confirma valores e disponibilidade antes da reserva.</p>
+<label class="customer">Seu nome<input name="nome" autocomplete="name" required pattern=".*\\S.*" maxlength="80" placeholder="Como podemos chamar você?"></label>
 <button class="cta" type="submit">Revisar orçamento →</button>
 <div id="preview" hidden>
 <label>Mensagem para a Sugar Rush<textarea readonly rows="9" id="message"></textarea></label>
 <button type="button" id="copy" class="minor">Copiar mensagem</button>
-<p id="destination"></p><a class="minor" id="alternate" href="https://www.instagram.com/sugar.rushdoces/" target="_blank" rel="noopener noreferrer">Abrir Instagram da loja ↗</a>
-<a id="wa" target="_blank" rel="noopener noreferrer" class="cta">Abrir WhatsApp ↗</a>
+<p id="destination"></p><a class="minor" id="alternate" href="https://www.instagram.com/sugar.rushdoces/" target="_blank" rel="noopener noreferrer">Abrir Instagram da loja</a>
+<a id="wa" target="_blank" rel="noopener noreferrer" class="cta">Abrir WhatsApp</a>
 </div></div>
 </form>
 <div class="extras"><button id="save">Salvar neste aparelho</button><button id="share">Indicar a Sugar Rush</button></div>
@@ -120,13 +121,25 @@ form.onsubmit=e=>{
   f.data.min=today();
   if(!form.reportValidity())return;
   if(!summary().length){$("#summary").textContent="Escolha pelo menos um produto com o botão +.";qty[0].focus();return}
-  const msg=["Olá, Sugar Rush! Gostaria de um orçamento.",f.evento.value+" · "+f.convidados.value+" convidados",
-    "Data: "+(f.data.value.split("-").reverse().join("/")||"a definir"),
-    f.regiao.value&&"Local: "+f.regiao.value,
-    !$("#business").hidden&&[f.encontro.value,f.frequencia.value].filter(Boolean).join(" · "),
-    ...summary(),f.detalhes.value&&"Preferências: "+f.detalhes.value,
-    f.lembrete.checked&&"Autorizo um lembrete anual pelo WhatsApp. Posso cancelar por aqui.",
-    "Podem confirmar valores e disponibilidade?"].filter(Boolean).join("\n");
+  const kit = f.kit.value === "Livre" ? "Montagem personalizada" : "Kit " + f.kit.value;
+  const evento = [
+    "*Dados do evento*",
+    "Ocasião: " + f.evento.value,
+    !$("#business").hidden && f.encontro.value.trim() && "Encontro: " + f.encontro.value.trim(),
+    !$("#business").hidden && "Frequência: " + f.frequencia.value,
+    "Data: " + (f.data.value.split("-").reverse().join("/") || "A definir"),
+    "Convidados: " + f.convidados.value,
+    "Bairro ou cidade: " + (f.regiao.value.trim() || "A definir")
+  ].filter(Boolean).join("\n");
+  const msg = [
+    "Olá, Sugar Rush! Gostaria de solicitar um orçamento.",
+    "*Cliente:* " + f.nome.value.trim(),
+    evento,
+    "*Encomenda: " + kit + "*\n" + summary().map(item=>"• " + item).join("\n"),
+    f.detalhes.value.trim() && "*Sabores e personalização*\n" + f.detalhes.value.trim(),
+    "Podem confirmar a disponibilidade e o valor total da encomenda?",
+    f.lembrete.checked && "Autorizo um lembrete anual pelo WhatsApp. Posso cancelar por aqui."
+  ].filter(Boolean).join("\n\n");
   $("#message").value=msg;
   const number=/^55\d{10,11}$/.test(CONFIG.whatsapp)?CONFIG.whatsapp:"";
   $("#destination").textContent=number?"Ao abrir o WhatsApp, a mensagem será compartilhada com o aplicativo. Confirme o envio por lá.":"Selecione a Sugar Rush no WhatsApp ou copie o texto para o Instagram.";
@@ -161,7 +174,7 @@ function showHistory(){
   }
 }
 $("#save").onclick=()=>{
-  if(!form.reportValidity())return;
+  if(![f.convidados,...qty].every(input=>input.reportValidity()))return;
   if(!summary().length){$("#feedback").textContent="Adicione produtos antes de salvar.";return}
   try{
     localStorage.setItem(key,JSON.stringify([{n:f.convidados.value,k:f.kit.value,q:chosen()},...historyList()].slice(0,3)));
@@ -204,6 +217,7 @@ if("IntersectionObserver" in window){
   }),{threshold:.5});
   document.querySelectorAll(".cards [data-kit],.gallery img").forEach(el=>watcher.observe(el));
 }
+
 
 
 
