@@ -1,0 +1,32 @@
+#orcamento{background:#fae4ca;padding:clamp(36px,6vw,80px) 0;color:var(--ink)}
+#quote-form,.fields,#business{display:grid;gap:16px;align-items:start;min-width:0}
+#quote-form{margin-top:28px;gap:28px}
+#quote-form [hidden]{display:none}
+#quote-form label{display:grid;gap:7px;font-size:15px;font-weight:650;min-width:0}
+#quote-form input,#quote-form select,#quote-form textarea{background:var(--paper);border:1px solid #b5937a;border-radius:13px;padding:11px;width:100%;min-width:0;height:48px;font-family:inherit;font-size:16px;font-weight:400;color:var(--ink);box-sizing:border-box}
+#quote-form textarea{resize:vertical;height:auto;line-height:1.5}
+#quote-form .check{display:flex;align-items:start;font-size:14px;font-weight:400;line-height:1.5}
+#quote-form .check input{flex:0 0 21px;height:21px;margin:0;accent-color:var(--brown)}
+.order{background:var(--paper);padding:clamp(14px,2.2vw,32px);border-radius:24px;min-width:0}
+.order p,#feedback{font-size:14px;line-height:1.45;margin:12px 0}
+.product{display:grid;grid-template-columns:1fr 42px 64px 42px;gap:4px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.product small{font-weight:400;color:var(--muted)}
+.product button{background:var(--cream);border:1px solid var(--line);border-radius:50%;height:42px;color:var(--brown);font-size:22px}
+.product button:hover{background:var(--teal)}
+#quote-form .product input{text-align:center;padding:2px;appearance:textfield}
+.product input::-webkit-inner-spin-button{appearance:none}
+#summary{white-space:pre-line;line-height:1.6;font-weight:600;color:var(--brown);padding:14px;background:var(--cream);border-radius:14px}
+#orcamento button{cursor:pointer}
+.order .cta{width:100%;border:none;justify-content:center}
+#preview{margin-top:20px}
+#orcamento .minor,.extras button,#history button{color:var(--brown);background:transparent;border:none;text-decoration:underline;text-underline-offset:4px;min-height:44px;font-family:inherit;font-size:14px;font-weight:600;padding:8px 0;text-align:left}
+.extras,#history{display:flex;gap:0 24px;flex-wrap:wrap;margin-top:12px}
+#history{flex-direction:column}
+#history:empty,#feedback:empty{display:none}
+#provas blockquote{margin:16px 0;padding:20px;background:var(--cream);border-radius:20px}
+@media(max-width:520px){.product{grid-template-columns:1fr 44px 76px 44px}.product label{grid-column:1/-1;display:flex!important;justify-content:space-between;align-items:center}.product button:first-of-type{grid-column:2}.product button{height:44px}#quote-form .product label{flex-wrap:wrap}.product label small{font-size:13px}}
+@media(min-width:520px){.fields,#business{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:1/-1}}
+@media(min-width:930px){#quote-form{grid-template-columns:1fr 1.14fr}.fields{padding-top:28px;gap:22px 14px}.fields textarea{min-height:124px}}
+
+
+.product .cento{grid-column:1/-1;justify-self:end;border-radius:24px;font-size:14px;padding:0 14px;height:36px}

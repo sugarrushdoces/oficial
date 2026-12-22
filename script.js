@@ -1,314 +1,209 @@
 "use strict";
-// CONFIGURAÇÃO: confirme o número e a programação com a operação antes de publicar.
-const CONFIG = {
-  // O número anterior também aparece no projeto Evolve; confirme o contato da Sugar Rush.
-  whatsapp: "5541998924551", // informe DDI + DDD + número, somente dígitos
-  fotos: { doces: "assets/imgprincipal/felicidade.png", salgados: "assets/imgprincipal/salgados.png", fitness: "assets/imgprincipal/fitness.png", bolos: "assets/imgprincipal/bolo.png" },
-  // Preencha apenas com uma mensagem real e autorizada. Não é integração ao vivo.
-  depoimentos: [
-    { autorizada: true, nome: "erick TV", texto: "Os produtos são de excelente qualidade, muito bom mesmo e com um preço justo que cabe no bolso recomendo demais.", foto: "assets/imggoogle/erickTV.png", estrelas: 5 },
-    { autorizada: true, nome: "Lennon Henrique", texto: "Sou fã, muita coisa boa e variedade de produtos.", foto: "assets/imggoogle/LennonHenrique.png", estrelas: 5 },
-  ],
-  instagramMensagem: { autorizada: true, autor: "Virginia", texto: "Genteee, sério! Que delícia! O kit festa da Sugar Rush fez TODA a diferença no aniversário! Todo mundo amou, foi um sucesso! Já quero de novo, viu? Vocês arrasaram! ❤️", quando: "agora" },
-  catalogo: "https://sugarrushdocesma.jarbas.net/pt",
-  categorias: {
-  doces: "https://sugarrushdocesma.jarbas.net/pt/doces-do-dia_dmpg",
-  salgados: "https://sugarrushdocesma.jarbas.net/pt/salgados_lp6j",
-  fitness: "https://sugarrushdocesma.jarbas.net/pt/linha-fitness_0oh6"
-},
-  instagram: "https://www.instagram.com/sugar.rushdoces/",
-  horario: "Segunda a sexta • a partir das 11h30",
-  rotas: [
-    { dia: 1, curto: "Seg", nome: "Segunda-feira", bairros: ["Ahú e Barreirinha"] },
-    { dia: 2, curto: "Ter", nome: "Terça-feira", bairros: ["São Jorge e Tamandaré"] },
-    { dia: 3, curto: "Qua", nome: "Quarta-feira", bairros: ["Osasco e Roça Grande"] },
-    { dia: 4, curto: "Qui", nome: "Quinta-feira", bairros: ["Cachoeira e Barreirinha"] },
-    { dia: 5, curto: "Sex", nome: "Sexta-feira", bairros: ["Roça Grande e Osasco"] },
-  ],
-};
-const wa = (msg) =>
-  CONFIG.whatsapp
-    ? `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`
-    : "";
-function whatsappNaoConfigurado() {
-  alert(
-    "O WhatsApp da Sugar Rush ainda precisa ser configurado. Consulte o cardápio ou o Instagram.",
-  );
+const $ = selector => document.querySelector(selector);
+const {produtos,unidades,kits,porPessoa} = CONFIG;
+const events = ["Aniversário","Casamento","Chá de bebê","Chá revelação","Noivado","Confraternização","Empresa","Outra celebração"];
+const options = values => values.map(v=>`<option>${v}</option>`).join("");
+const today = () => new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date());
+const rows = produtos.map((p,i)=>`<div class="product">
+  <label id="label${i}" for="qtd${i}">${["Bolo","Docinhos","Coxinhas","Doces no pote"][i]}<small id="unit${i}"></small></label>
+  <button type="button" data-step="-1" aria-label="Diminuir ${p}">−</button>
+  <input id="qtd${i}" name="qtd${i}" type="number" inputmode="${i?'numeric':'decimal'}" min="0" max="100000" step="${i?1:0.1}" value="0" required aria-describedby="unit${i}">
+  <button type="button" data-step="1" aria-label="Adicionar ${p}">+</button>
+  ${i===1||i===2?'<button type="button" class="cento" aria-labelledby="label'+i+' unit'+i+' plus'+i+'" id="plus'+i+'" data-step="10">+ 1 cento</button>':""}</div>`).join("");
+$("#orcamento").innerHTML = `<div class="wrap">
+<p class="kicker">Monte sua festa</p>
+<h2>Personalize seu pedido</h2>
+<form id="quote-form">
+<div class="fields">
+<label>Ocasião<select name="evento">${options(events)}</select></label>
+<label>Convidados<input name="convidados" type="number" inputmode="numeric" required value="20" min="1" max="10000"></label>
+<div class="wide" id="business" hidden>
+<label>Encontro<input name="encontro" maxlength="70" placeholder="Aniversariantes do mês"></label>
+<label>Frequência<select name="frequencia">${options(["Pontual","Mensal","Quinzenal","Semanal","A combinar"])}</select></label></div>
+<label class="wide">Combinação<select name="kit">${options(["Premium","Completo","Essencial","Livre"])}</select></label>
+<div class="wide products">
+${rows}
+<button type="button" class="minor" id="resetQty">Recalcular</button>
+<details class="rule"><summary>Como calculamos?</summary><p id="hint"></p></details></div><details class="wide preferences"><summary>Data, entrega e personalização</summary><div class="fields"><label>Data (opcional)<input type="date" min="${today()}" name="data"></label>
+<label>Bairro ou cidade<input name="regiao" placeholder="A definir" maxlength="70"></label>
+
+<label class="wide">Sabores, tema ou outros itens
+<textarea name="detalhes" maxlength="400" placeholder="Ex. bolo de chocolate, tema jardim, docinhos em caixas individuais"></textarea></label>
+<label class="wide check"><input type="checkbox" name="lembrete">Quero pedir à equipe um lembrete anual pelo WhatsApp. Posso cancelar pelo mesmo canal.</label></div></details></div><div class="order"><h3>Seu pedido</h3><p id="occasion"></p><div id="summary" role="status"></div>
+<p>A equipe confirma valores e disponibilidade antes da reserva.</p>
+<button class="cta" type="submit">Revisar orçamento →</button>
+<div id="preview" hidden>
+<label>Mensagem para a Sugar Rush<textarea readonly rows="9" id="message"></textarea></label>
+<button type="button" id="copy" class="minor">Copiar mensagem</button>
+<p id="destination"></p><a class="minor" id="alternate" href="https://www.instagram.com/sugar.rushdoces/" target="_blank" rel="noopener noreferrer">Abrir Instagram da loja ↗</a>
+<a id="wa" target="_blank" rel="noopener noreferrer" class="cta">Abrir WhatsApp ↗</a>
+</div></div>
+</form>
+<div class="extras"><button id="save">Salvar neste aparelho</button><button id="share">Indicar a Sugar Rush</button></div>
+<div id="history"></div><p id="feedback" role="status"></p></div>`;
+const form=$("#quote-form"), f=form.elements;
+const qty=produtos.map((_,i)=>f["qtd"+i]);
+const edited=new Set();
+let started=false,finished=false;
+function track(event,item=""){
+  if(typeof CONFIG.medir!=="function") return;
+  try { CONFIG.medir({event,item}); } catch {}
 }
-const setExternal = (el, url) => {
-  el.href = url || "#orcamento";
-  if (url) {
-    el.target = "_blank";
-    el.rel = "noopener";
-  } else {
-    el.removeAttribute("target");
+function start(){
+  if(!started || finished) track("orcamento_iniciado");
+  started=true; finished=false;
+}
+window.addEventListener("pagehide",()=>{if(started&&!finished) track("simulador_abandonado")});
+track("origem", !document.referrer?"direta":/instagram|facebook|google|bing/.exec(new URL(document.referrer).hostname)?.[0]||"outra");
+const br=n=>n.toLocaleString("pt-BR",{maximumFractionDigits:2});
+const money=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+function chosen(){return qty.map(q=>Number(q.value)||0)}
+function summary(){
+  const amounts=chosen();
+  const selected=amounts.flatMap((n,i)=>n>0?[i]:[]);
+  const kit=Object.keys(kits).find(k=>kits[k].join()===selected.join())||"Livre";
+  const lines=selected.map(i=>produtos[i]+" — "+br(amounts[i])+" "+unidades[i]);
+  if(selected.length && selected.every(i=>CONFIG.precos[i]>0)){
+    const base=selected.reduce((sum,i)=>sum+amounts[i]*CONFIG.precos[i],0);
+    const off=CONFIG.desconto[kit];
+    lines.push(off>0&&off<100 ? "Avulsos "+money(base)+" · Kit "+money(base*(1-off/100)) : "Estimativa "+money(base));
   }
-};
-// Evita abrir destinatário incorreto mesmo após múltiplos cliques.
-document.addEventListener(
-  "click",
-  (e) => {
-    if (!CONFIG.whatsapp && e.target.closest("[data-wa],#route-wa")) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      whatsappNaoConfigurado();
-    }
-  },
-  true,
-);
-document
-  .querySelectorAll("[data-wa]")
-  .forEach((el) => setExternal(el, wa(el.dataset.wa)));
-document
-.querySelectorAll("[data-catalog]")
-.forEach((el) => {
-  const categoria = el.dataset.catalog;
-
-  const destino =
-    CONFIG.categorias[categoria] || CONFIG.catalogo;
-
-  setExternal(el, destino);
-});
-document
-  .querySelectorAll("[data-instagram]")
-  .forEach((el) => setExternal(el, CONFIG.instagram));
-const toggle = document.querySelector(".menu-toggle"),
-  menu = document.getElementById("menu");
-function closeMenu() {
-  toggle.setAttribute("aria-expanded", "false");
-  menu.classList.remove("open");
+  return lines;
 }
-toggle.addEventListener("click", () => {
-  const open = toggle.getAttribute("aria-expanded") !== "true";
-  toggle.setAttribute("aria-expanded", String(open));
-  menu.classList.toggle("open", open);
+function update(){
+  $("#copy").textContent="Copiar mensagem";
+  $("#preview").hidden=true;form.querySelector("[type=submit]").hidden=false;
+  $("#wa").removeAttribute("href");
+  $("#business").hidden=f.evento.value!=="Empresa";
+  chosen().forEach((n,i)=>$("#unit"+i).textContent=i===1||i===2 ? (n>0&&n%100===0?br(n/100)+(n===100?" cento":" centos"):"unidades") : unidades[i]);
+  $("#occasion").textContent=[f.evento.value, f.convidados.value+" convidados", f.data.value.split("-").reverse().join("/")].filter(Boolean).join(" · ");
+  $("#summary").replaceChildren(...summary().map(line=>{const row=document.createElement("div");const [name,value]=line.split(" — ");row.textContent=name; if(value){const b=document.createElement("b");b.textContent=value;row.append(b)}return row}));
+  if(!summary().length)$("#summary").textContent="Adicione um produto para começar.";
+  $("#resetQty").textContent=f.kit.value==="Livre"?"Limpar itens":"Recalcular";
+  $("#hint").textContent="Estimativa por pessoa: "+br(porPessoa[0]*1000)+" g de bolo, "+porPessoa[1]+" doces e "+porPessoa[2]+" coxinhas. Quantidades editadas ficam fixas ao mudar o público.";
+}
+function recalc(keep=false){ if(!keep)edited.clear();
+  if(f.convidados.validity.valid){
+    qty.forEach((q,i)=>{if(edited.has(q))return; q.value=kits[f.kit.value].includes(i)?Math.ceil(Number((porPessoa[i]*f.convidados.value*(i?1:10)).toFixed(5)))/(i?1:10):0});
+  }
+  update();
+}
+form.oninput=e=>{
+  start();
+  if(qty.includes(e.target))edited.add(e.target);
+  if(e.target===f.kit||e.target===f.convidados) recalc(e.target===f.convidados);
+  else update();
+};
+$("#resetQty").onclick=()=>{start();recalc()};
+form.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{
+  const q=b.parentElement.querySelector("input");
+  
+  const n=qty.indexOf(q);
+  edited.add(q);q.stepUp(Number(b.dataset.step)*[5,10,10,1][n]);
+  start();track("categoria",produtos[n]);update();
 });
-menu
-  .querySelectorAll("a")
-  .forEach((a) => a.addEventListener("click", closeMenu));
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeMenu();
-});
-const days = document.getElementById("day-buttons"),
-  result = document.getElementById("route-result");
-const dayNow = Number(
-  new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Sao_Paulo",
-    weekday: "short",
-  })
-    .format(new Date())
-    .replace(
-      /Mon|Tue|Wed|Thu|Fri|Sat|Sun/g,
-      (v) => ({ Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 0 })[v],
-    ),
-);
-document.getElementById("route-hours").textContent = CONFIG.horario;
-function chooseDay(route) {
-  days
-    .querySelectorAll("button")
-    .forEach((b) =>
-      b.setAttribute(
-        "aria-pressed",
-        String(Number(b.dataset.day) === route.dia),
-      ),
-    );
-  result.replaceChildren();
-  const title = document.createElement("h3");
-  title.textContent = route.nome;
-  result.append(title);
-  const chips = document.createElement("div");
-  chips.className = "route-chips";
-  route.bairros.forEach((b) => {
-    const s = document.createElement("span");
-    s.textContent = b;
-    chips.append(s);
+document.querySelectorAll("[data-kit],[data-evento],[data-empresa]").forEach(a=>{
+  const {kit,evento,empresa}=a.dataset;
+  a.addEventListener("click",()=>{
+    start();track("categoria",kit||empresa||evento);
+    if(kit){f.kit.value=kit;recalc()}
+    if(evento||empresa) f.evento.value=empresa?"Empresa":evento;
+    if(empresa){
+      f.encontro.value=empresa;
+      f.frequencia.value=/mensal|aniversari|mês|periódic/i.test(empresa)?"Mensal":"Pontual";
+    }
+    update();
   });
-  if (!route.bairros.length) {
-    const info = document.createElement("span");
-    info.textContent = "Rota a confirmar com a equipe";
-    chips.append(info);
-  }
-  result.append(chips);
-  setExternal(
-    document.getElementById("route-wa"),
-    wa(
-      `Olá, Sugar Rush! Gostaria de consultar a rota de ${route.nome.toLowerCase()} (${route.bairros.join(" / ")}) e a disponibilidade para pedido.`,
-    ),
-  );
-}
-CONFIG.rotas.forEach((route) => {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = route.curto;
-  b.dataset.day = route.dia;
-  b.setAttribute("aria-label", route.nome);
-  b.setAttribute("aria-pressed", "false");
-  b.addEventListener("click", () => chooseDay(route));
-  days.append(b);
 });
-chooseDay(CONFIG.rotas.find((r) => r.dia === dayNow) || CONFIG.rotas[0]);
-const form = document.getElementById("quote-form");
-const date = form.elements.data;
-date.min = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Sao_Paulo",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-}).format(new Date());
-document.querySelectorAll("[data-pick]").forEach((a) =>
-  a.addEventListener("click", () => {
-    form.elements.produto.value = a.dataset.pick;
-  }),
-);
-form.addEventListener("submit", (e) => {
+form.onsubmit=e=>{
   e.preventDefault();
-  if (!form.reportValidity()) return;
-  const f = new FormData(form);
-  const d = String(f.get("data") || "");
-  const dateBR = d ? d.split("-").reverse().join("/") : "A definir";
-  const msg = [
-    "Olá, Sugar Rush! Quero planejar um momento especial.",
-    `Nome: ${f.get("nome")}`,
-    `Encomenda: ${f.get("produto")}`,
-    `Data: ${dateBR}`,
-    `Convidados: ${f.get("convidados") || "A definir"}`,
-    `Região: ${f.get("regiao") || "A definir"}`,
-    `Detalhes: ${f.get("detalhes") || "A definir"}`,
-    "Podem me orientar sobre disponibilidade e orçamento?",
-  ].join("\n");
-  if (!CONFIG.whatsapp) {
-    whatsappNaoConfigurado();
-    return;
-  }
-  window.location.href = wa(msg);
-});
-const share = document.getElementById("share-button"),
-  status = document.getElementById("share-status");
-share.addEventListener("click", async () => {
-  const data = {
-    title: "Sugar Rush — O sabor que encanta momentos",
-    text: "Que tal compartilhar um momento especial com a Sugar Rush?",
-    url:
-      location.protocol === "file:"
-        ? CONFIG.catalogo
-        : location.href.split("#")[0],
-  };
-  try {
-    if (navigator.share) {
-      await navigator.share(data);
-      status.textContent = "";
-    } else if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(data.url);
-      status.textContent = "Link copiado! Compartilhe com alguém especial.";
-    } else {
-      window.location.href =
-        "https://wa.me/?text=" + encodeURIComponent(data.text + " " + data.url);
-    }
-  } catch (err) {
-    if (err.name !== "AbortError")
-      window.location.href =
-        "https://wa.me/?text=" + encodeURIComponent(data.text + " " + data.url);
-  }
-});
-document.getElementById("year").textContent = new Date().getFullYear();
-
-// Vitrine: deixe caminhos vazios para manter as ilustrações.
-document.querySelectorAll("[data-photo]").forEach((tile) => {
-  const caminho = CONFIG.fotos[tile.dataset.photo];
-  if (!caminho) return;
-  const img = tile.querySelector("img"),
-    original = img.src,
-    alt = img.alt;
-  img.addEventListener(
-    "load",
-    () => {
-      if (img.getAttribute("src") === caminho) {
-        tile.classList.add("has-photo");
-        img.alt =
-          tile.querySelector(".tile-label").textContent + " — foto do produto";
-      }
-    },
-    { once: true },
-  );
-  img.addEventListener(
-    "error",
-    () => {
-      img.src = original;
-      img.alt = alt;
-      tile.classList.remove("has-photo");
-    },
-    { once: true },
-  );
-  img.src = caminho;
-});
-const ig = CONFIG.instagramMensagem;
-if (ig.autorizada && ig.autor.trim() && ig.texto.trim()) {
-  document.getElementById("ig-sender").textContent = ig.autor;
-  document.getElementById("ig-message").textContent = ig.texto;
-  document.getElementById("ig-time").textContent = ig.quando || "Mensagem";
+  f.data.min=today();
+  if(!form.reportValidity())return;
+  if(!summary().length){$("#summary").textContent="Escolha pelo menos um produto com o botão +.";qty[0].focus();return}
+  const msg=["Olá, Sugar Rush! Gostaria de um orçamento.",f.evento.value+" · "+f.convidados.value+" convidados",
+    "Data: "+(f.data.value.split("-").reverse().join("/")||"a definir"),
+    f.regiao.value&&"Local: "+f.regiao.value,
+    !$("#business").hidden&&[f.encontro.value,f.frequencia.value].filter(Boolean).join(" · "),
+    ...summary(),f.detalhes.value&&"Preferências: "+f.detalhes.value,
+    f.lembrete.checked&&"Autorizo um lembrete anual pelo WhatsApp. Posso cancelar por aqui.",
+    "Podem confirmar valores e disponibilidade?"].filter(Boolean).join("\n");
+  $("#message").value=msg;
+  const number=/^55\d{10,11}$/.test(CONFIG.whatsapp)?CONFIG.whatsapp:"";
+  $("#destination").textContent=number?"Ao abrir o WhatsApp, a mensagem será compartilhada com o aplicativo. Confirme o envio por lá.":"Selecione a Sugar Rush no WhatsApp ou copie o texto para o Instagram.";
+  $("#alternate").hidden=Boolean(number);
+  $("#wa").href="https://wa.me/"+number+"?text="+encodeURIComponent(msg);
+  $("#preview").hidden=false;form.querySelector("[type=submit]").hidden=true;
+  $("#message").focus({preventScroll:true});
+  $("#preview").scrollIntoView({block:"start"});
+  finished=true;track("orcamento_preparado");
+};
+$("#wa").onclick=()=>track("whatsapp_clique");
+$("#copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("#message").value);$("#copy").textContent="Mensagem copiada"}
+  catch{$("#message").select();$("#copy").textContent="Texto selecionado para copiar"}
+};
+const key="sugar.combinacoes.v1";
+function historyList(){
+  try{return JSON.parse(localStorage.getItem(key)||"[]").filter(r=>Array.isArray(r.q)&&r.q.length===4&&kits[r.k])}catch{return []}
 }
-function atualizarRelogio() {
-  const agora = new Date();
-  document.getElementById("phone-time").textContent = new Intl.DateTimeFormat(
-    "pt-BR",
-    { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" },
-  ).format(agora);
-  document.getElementById("phone-date").textContent = new Intl.DateTimeFormat(
-    "pt-BR",
-    {
-      timeZone: "America/Sao_Paulo",
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    },
-  ).format(agora);
-}
-atualizarRelogio();
-setInterval(atualizarRelogio, 15000);
-
-// Atualiza também as fotos nas demais seções.
-document.querySelectorAll("[data-product-image]").forEach((img) => {
-  const caminho = CONFIG.fotos[img.dataset.productImage];
-  if (!caminho) return;
-  const original = img.src;
-  img.addEventListener(
-    "load",
-    () => {
-      if (img.getAttribute("src") === caminho) {
-        img.alt = "Foto do produto";
-      }
-    },
-    { once: true },
-  );
-  img.addEventListener(
-    "error",
-    () => {
-      img.src = original;
-    },
-    { once: true },
-  );
-  img.src = caminho;
-});
-
-// Substitua os exemplos por comentários reais, com autorização do cliente.
-CONFIG.depoimentos.forEach((d, i) => {
-  const card = document.querySelector(`[data-review="${i}"]`);
-  if (!card || !d.autorizada || !d.nome.trim() || !d.texto.trim()) return;
-  card.querySelector(".review-name").textContent = d.nome;
-  card.querySelector(".review-text").textContent = d.texto;
-  const stars = Math.max(0, Math.min(5, Math.round(Number(d.estrelas) || 0)));
-  card.querySelector(".review-stars").textContent =
-    "★".repeat(stars) + "☆".repeat(5 - stars);
-  card
-    .querySelector(".review-stars")
-    .setAttribute("aria-label", `${stars} de 5 estrelas`);
-  const avatar = card.querySelector(".review-avatar");
-  if (d.foto) {
-    avatar.src = d.foto;
-    avatar.addEventListener("error", () => (avatar.hidden = true), {
-      once: true,
-    });
-  } else {
-    avatar.hidden = true;
+function showHistory(){
+  const box=$("#history");box.replaceChildren();
+  historyList().forEach((r,i)=>{
+    const button=document.createElement("button");
+    button.textContent="Repetir "+(i+1)+" · "+r.n+" pessoas · "+r.q.map((n,j)=>n?produtos[j]:null).filter(Boolean).join(", ");
+    button.onclick=()=>{start();f.convidados.value=r.n;f.kit.value=r.k;qty.forEach((q,j)=>{edited.add(q);q.value=r.q[j]});update();form.scrollIntoView();track("combinacao_reutilizada")};
+    box.append(button);
+  });
+  if(box.children.length){
+    const clear=document.createElement("button");clear.textContent="Apagar histórico";
+    clear.onclick=()=>{localStorage.removeItem(key);showHistory();$("#feedback").textContent="Histórico apagado."};
+    box.append(clear);
   }
+}
+$("#save").onclick=()=>{
+  if(!form.reportValidity())return;
+  if(!summary().length){$("#feedback").textContent="Adicione produtos antes de salvar.";return}
+  try{
+    localStorage.setItem(key,JSON.stringify([{n:f.convidados.value,k:f.kit.value,q:chosen()},...historyList()].slice(0,3)));
+    showHistory();$("#feedback").textContent="Salvamos apenas a combinação e as quantidades. As três últimas ficam aqui até você apagar.";
+  }catch{$("#feedback").textContent="O navegador não permitiu salvar."}
+};
+$("#share").onclick=async()=>{
+  const url="https://sugarrushdoces.com.br/";
+  try{if(navigator.share) await navigator.share({title:"Sugar Rush",url});
+  else{await navigator.clipboard.writeText(url);$("#feedback").textContent="Link copiado para compartilhar."}}
+  catch(e){if(e.name!=="AbortError")$("#feedback").textContent=url}
+};
+showHistory();recalc();
+const menu=$("#menu"), toggle=$("#toggle");
+function setOpen(open){
+  menu.classList.toggle("open",open);
+  toggle.setAttribute("aria-expanded",String(open));
+}
+toggle.onclick=()=>setOpen(!menu.classList.contains("open"));
+document.addEventListener("click",e=>{if(!toggle.contains(e.target)&&!e.target.closest("#drop summary"))setOpen(false)});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&menu.classList.contains("open")){setOpen(false);toggle.focus()}
 });
+if(CONFIG.rotas.length){
+  const select=document.createElement("select"), result=document.createElement("p");
+  select.setAttribute("aria-label","Dia de entrega");
+  CONFIG.rotas.forEach((r,i)=>select.add(new Option(r.nome,i)));
+  select.onchange=()=>result.textContent=CONFIG.rotas[select.value].bairros.join(", ")+" • "+CONFIG.horario;
+  select.onchange();$("#rotas").append(select,result);
+}
+CONFIG.depoimentos.forEach(d=>{
+  if(!d.verificada||!d.autorizada||!/^https:\/\//.test(d.fonte))return;
+  const quote=document.createElement("blockquote"), link=document.createElement("a");
+  quote.textContent=d.texto+" — ";link.textContent=d.nome;link.href=d.fonte;
+  quote.append(link);$("#provas").append(quote);
+});
+if("IntersectionObserver" in window){
+  const watcher=new IntersectionObserver(entries=>entries.forEach(e=>{
+    if(e.isIntersecting){track("produto_visto",e.target.dataset.kit||e.target.alt);watcher.unobserve(e.target)}
+  }),{threshold:.5});
+  document.querySelectorAll(".cards [data-kit],.gallery img").forEach(el=>watcher.observe(el));
+}
+
+
+
